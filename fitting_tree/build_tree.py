@@ -11,7 +11,7 @@ import os
 from fitting_tree.db import get_connection, fetch_rows
 
 
-OUTPUT_FILE = "fitting_tree.json"
+OUTPUT_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "fitting_tree.json")
 
 
 def build_intermediate_tree(rows):
