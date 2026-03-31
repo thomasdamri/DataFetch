@@ -57,4 +57,47 @@ def build_intermediate_tree(rows):
 
 
 def convert_to_json_tree(intermediate):
-    raise NotImplementedError
+    """
+    Recursively convert the intermediate dict tree to the final JSON list format.
+
+    For each group node:
+      - Recursively converts child groups (from "_children")
+      - Converts fitting dicts (from "_fittings") to fitting nodes
+      - Computes fittingCount = total fitting descendants (groups contribute
+        their fittingCount; fitting nodes each contribute 1)
+
+    Returns a list of group node dicts.
+    """
+    result = []
+
+    for name, node in intermediate.items():
+        # Recurse into child groups first
+        child_groups = convert_to_json_tree(node["_children"])
+
+        # Convert raw fitting dicts to final fitting node shape
+        fitting_nodes = [
+            {
+                "type": "fitting",
+                "name": f["name"],
+                "fittingStructureId": f["fittingStructureId"],
+                "description": f["description"],
+            }
+            for f in node["_fittings"]
+        ]
+
+        all_children = child_groups + fitting_nodes
+
+        # Groups contribute their fittingCount; fittings each contribute 1
+        fitting_count = sum(
+            c["fittingCount"] if c["type"] == "group" else 1
+            for c in all_children
+        )
+
+        result.append({
+            "type": "group",
+            "name": name,
+            "fittingCount": fitting_count,
+            "children": all_children,
+        })
+
+    return result
