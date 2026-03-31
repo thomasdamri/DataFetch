@@ -10,7 +10,7 @@ import oracledb
 def get_connection():
     """Return an oracledb connection using env var credentials."""
     host = os.environ["DB_HOST"]
-    port = int(os.environ.get("DB_PORT", 1521))
+    port = int(os.environ.get("DB_PORT", "1521"))
     user = os.environ["DB_USER"]
     password = os.environ["DB_PASSWORD"]
     service = os.environ["DB_SERVICE"]
@@ -26,9 +26,7 @@ def fetch_rows(conn):
     Returns a list of dicts with lowercase column names, e.g.:
       [{"fittingstructureid": 1, "fit_position": "X", "l1_name": "Y", ...}, ...]
     """
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM F_Fitting_Structure")
-    columns = [col[0].lower() for col in cursor.description]
-    rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
-    cursor.close()
-    return rows
+    with conn.cursor() as cursor:
+        cursor.execute("SELECT * FROM F_Fitting_Structure")
+        columns = [col[0].lower() for col in cursor.description]
+        return [dict(zip(columns, row)) for row in cursor.fetchall()]
