@@ -77,3 +77,45 @@ def test_null_levels_ignored():
     l3_node = tree["L1"]["_children"]["L2"]["_children"]["L3"]
     assert len(l3_node["_children"]) == 0   # No spurious child groups
     assert len(l3_node["_fittings"]) == 1
+
+
+# --- Test 5: Fitting node has correct type, name, fittingStructureId, description ---
+
+def test_fitting_node_fields():
+    rows = [_row(1023, "FITTING_72_A", "Fuel Pump Mounting", l1="Fuel System")]
+    tree = build_intermediate_tree(rows)
+    json_tree = convert_to_json_tree(tree)
+
+    # The Fuel System group should contain one fitting child
+    fuel_system = json_tree[0]
+    assert fuel_system["type"] == "group"
+    assert fuel_system["name"] == "Fuel System"
+
+    fitting = fuel_system["children"][0]
+    assert fitting["type"] == "fitting"
+    assert fitting["name"] == "FITTING_72_A"
+    assert fitting["fittingStructureId"] == 1023
+    assert fitting["description"] == "Fuel Pump Mounting"
+
+
+# --- Test 6: fittingCount reflects total descendant fittings ---
+
+def test_fitting_count():
+    rows = [
+        # Sub B has 1 fitting
+        _row(1, "FIT_01", "d1", l1="System A", l2="Sub B"),
+        # Sub C has 2 fittings
+        _row(2, "FIT_02", "d2", l1="System A", l2="Sub C"),
+        _row(3, "FIT_03", "d3", l1="System A", l2="Sub C"),
+    ]
+    tree = build_intermediate_tree(rows)
+    json_tree = convert_to_json_tree(tree)
+
+    system_a = json_tree[0]
+    assert system_a["fittingCount"] == 3  # 1 + 2
+
+    sub_b = next(c for c in system_a["children"] if c["name"] == "Sub B")
+    assert sub_b["fittingCount"] == 1
+
+    sub_c = next(c for c in system_a["children"] if c["name"] == "Sub C")
+    assert sub_c["fittingCount"] == 2
