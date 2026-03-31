@@ -1,9 +1,17 @@
 """
 Hierarchy builder: converts flat F_Fitting_Structure rows into a
 hierarchical JSON tree for a UI tree panel.
+
+Run directly to fetch from the database and write fitting_tree.json:
+  python fitting_tree/build_tree.py
 """
 import json
 import os
+
+from fitting_tree.db import get_connection, fetch_rows
+
+
+OUTPUT_FILE = "fitting_tree.json"
 
 
 def build_intermediate_tree(rows):
@@ -66,7 +74,7 @@ def convert_to_json_tree(intermediate):
       - Computes fittingCount = total fitting descendants (groups contribute
         their fittingCount; fitting nodes each contribute 1)
 
-    Returns a list of group node dicts.
+    Returns a list of group node dicts. Returns [] when intermediate is empty.
     """
     result = []
 
@@ -101,3 +109,24 @@ def convert_to_json_tree(intermediate):
         })
 
     return result
+
+
+def main():
+    """Fetch rows from Oracle, build the tree, and write fitting_tree.json."""
+    conn = get_connection()
+    try:
+        rows = fetch_rows(conn)
+    finally:
+        conn.close()
+
+    intermediate = build_intermediate_tree(rows)
+    json_tree = convert_to_json_tree(intermediate)
+
+    with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
+        json.dump(json_tree, f, indent=2)
+
+    print(f"Written {len(json_tree)} top-level group(s) to {OUTPUT_FILE}")
+
+
+if __name__ == "__main__":
+    main()
