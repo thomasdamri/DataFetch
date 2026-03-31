@@ -1,0 +1,60 @@
+"""
+Hierarchy builder: converts flat F_Fitting_Structure rows into a
+hierarchical JSON tree for a UI tree panel.
+"""
+import json
+import os
+
+
+def build_intermediate_tree(rows):
+    """
+    Build a nested dict tree from flat fitting rows.
+
+    Each row's L1–L6 columns (NULLs skipped) form a path of group names.
+    The fitting (Fit_Position) is placed as a leaf on the deepest group node.
+
+    Group deduplication is implicit: dict key lookup at each level either
+    finds the existing node or creates a new one.
+
+    Intermediate shape:
+      {
+        "Group Name": {
+          "_children": { ... },       # nested sub-groups (same shape)
+          "_fittings": [              # fittings belonging directly to this group
+            {"name": ..., "fittingStructureId": ..., "description": ...}
+          ]
+        }
+      }
+    """
+    root = {}
+
+    for row in rows:
+        # Collect non-NULL hierarchy levels L1 through L6
+        levels = [row.get(f"l{i}_name") for i in range(1, 7)]
+        path = [lvl for lvl in levels if lvl is not None]
+
+        # Skip rows with no hierarchy information
+        if not path:
+            continue
+
+        # Walk the path, creating group nodes that don't exist yet.
+        # After the loop, leaf_node holds the deepest group node.
+        current_children = root
+        for level_name in path:
+            if level_name not in current_children:
+                current_children[level_name] = {"_children": {}, "_fittings": []}
+            leaf_node = current_children[level_name]
+            current_children = leaf_node["_children"]
+
+        # Append the fitting to the deepest group node
+        leaf_node["_fittings"].append({
+            "name": row["fit_position"],
+            "fittingStructureId": row["fittingstructureid"],
+            "description": row["description"],
+        })
+
+    return root
+
+
+def convert_to_json_tree(intermediate):
+    raise NotImplementedError
